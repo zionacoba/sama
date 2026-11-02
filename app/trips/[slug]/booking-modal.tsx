@@ -99,6 +99,10 @@ export function BookingModal({
   const [waiverError, setWaiverError] = useState(false);
   const [platformWaiverAccepted, setPlatformWaiverAccepted] = useState(false);
   const [platformWaiverError, setPlatformWaiverError] = useState(false);
+  const [codeStep, setCodeStep] = useState(false);
+  const [code, setCode] = useState("");
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [codeSending, setCodeSending] = useState(false);
   const [paymentOption, setPaymentOption] = useState<"full" | "downpayment">("full");
   const activeQuestions = (customQuestions ?? []).filter((q) => q.trim());
   const [customQuestionAnswers, setCustomQuestionAnswers] = useState<string[]>(() => activeQuestions.map(() => ""));
@@ -179,21 +183,13 @@ export function BookingModal({
 
   useEffect(() => {
     if (!autoOpen || !sessionReady) return;
-    if (sessionRef.current) {
-      setOpen(true);
-    } else {
-      setShowSignInPrompt(true);
-    }
+    if (!openRef.current) setOpen(true);
   }, [autoOpen, sessionReady]);
 
   useEffect(() => {
     if (!pendingBookClick || !sessionReady) return;
     setPendingBookClick(false);
-    if (sessionRef.current) {
-      setOpen(true);
-    } else {
-      setShowSignInPrompt(true);
-    }
+    setOpen(true);
   }, [pendingBookClick, sessionReady]);
 
   // Push a history entry when the modal opens so the Android back button
@@ -275,6 +271,9 @@ export function BookingModal({
     setSuccess(false);
     setPaymentOption("full");
     setCustomQuestionAnswers(activeQuestions.map(() => ""));
+    setCodeStep(false);
+    setCode("");
+    setCodeError(null);
   }
 
   function handleClose() {
@@ -286,10 +285,6 @@ export function BookingModal({
   function handleBookClick() {
     if (!sessionReady) {
       setPendingBookClick(true);
-      return;
-    }
-    if (!sessionRef.current) {
-      setShowSignInPrompt(true);
       return;
     }
     setOpen(true);
@@ -313,6 +308,72 @@ export function BookingModal({
       return;
     }
     setError(null);
+    if (!sessionRef.current) {
+      await sendCode();
+      return;
+    }
+    await submitBooking();
+  }
+
+  // Logged-out joiner: email a sign-in code. The account is created on first use.
+  async function sendCode() {
+    const showError = codeStep ? setCodeError : setError;
+    setCodeError(null);
+    setCodeSending(true);
+    const { error: otpError } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: {
+        shouldCreateUser: true,
+        data: { full_name: fullName.trim() },
+        emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(`/trips/${tripSlug}?book=1`)}`,
+      },
+    });
+    setCodeSending(false);
+    if (otpError) {
+      showError(otpError.status === 429
+        ? "Too many codes requested. Please wait a minute and try again."
+        : "We couldn't send a code to that email. Please check it and try again.");
+      return;
+    }
+    setCode("");
+    setCodeStep(true);
+  }
+
+  // Check the code, save a profile if this is a new account, then book as usual.
+  async function verifyCode() {
+    if (loading) return;
+    const token = code.replace(/\D/g, "");
+    if (token.length < 6) {
+      setCodeError("Enter the code from your email.");
+      return;
+    }
+    setCodeError(null);
+    setLoading(true);
+    const { data, error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    if (verifyError || !data.session) {
+      setLoading(false);
+      setCodeError("That code didn't work. Check it, or send a new one.");
+      return;
+    }
+    sessionRef.current = data.session;
+    const { data: existingProfile } = await supabase
+      .from("profiles")
+      .select("id")
+      .eq("id", data.session.user.id)
+      .maybeSingle();
+    if (!existingProfile) {
+      await supabase.from("profiles").upsert({
+        id: data.session.user.id,
+        phone: phone.replace(/\s/g, ""),
+        emergency_contact_name: emergencyContactName.trim(),
+        emergency_contact_phone: emergencyContactPhone.replace(/\s/g, ""),
+      });
+    }
+    setCodeStep(false);
+    await submitBooking();
+  }
+
+  async function submitBooking() {
     setLoading(true);
 
     try {
@@ -491,6 +552,55 @@ export function BookingModal({
                       </p>
                     </>
                   )}
+                </div>
+              ) : codeStep ? (
+                <div className="space-y-4">
+                  <p className="text-base font-semibold text-stone-900">Check your email</p>
+                  <p className="text-sm text-stone-600">
+                    We sent a sign-in code to <span className="font-semibold text-stone-900">{email.trim()}</span>.
+                    Enter it below to finish your booking. No password needed.
+                  </p>
+                  {codeError && (
+                    <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                      {codeError}
+                    </p>
+                  )}
+                  <div>
+                    <label htmlFor="booking-code" className="block text-sm font-medium text-stone-700">
+                      Code
+                    </label>
+                    <input
+                      id="booking-code"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={10}
+                      value={code}
+                      disabled={loading}
+                      onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setCodeError(null); }}
+                      onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); verifyCode(); } }}
+                      className="mt-1.5 w-full rounded-xl border border-stone-200 px-4 py-3 text-center text-lg tracking-widest outline-none focus:border-trailhead focus:ring-2 focus:ring-trailhead/30 disabled:opacity-50"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      disabled={loading || codeSending}
+                      onClick={sendCode}
+                      className="text-trailhead underline-offset-2 hover:underline disabled:opacity-50"
+                    >
+                      {codeSending ? "Sending…" : "Send a new code"}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => { setCodeStep(false); setCode(""); setCodeError(null); }}
+                      className="text-stone-500 underline-offset-2 hover:underline disabled:opacity-50"
+                    >
+                      Change email
+                    </button>
+                  </div>
+                  <p className="text-xs text-stone-500">Can&apos;t find it? Check your spam folder. The code works for 1 hour.</p>
                 </div>
               ) : (
                 <form id="booking-form" ref={formRef} onSubmit={handleSubmit} className="space-y-4">
@@ -965,11 +1075,11 @@ export function BookingModal({
                   </button>
                   <button
                     type="button"
-                    disabled={loading || slotsExceedsAvailable}
-                    onClick={() => formRef.current?.requestSubmit()}
+                    disabled={loading || codeSending || slotsExceedsAvailable}
+                    onClick={() => (codeStep ? verifyCode() : formRef.current?.requestSubmit())}
                     className="flex-1 rounded-xl bg-trailhead px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-trailhead-dark disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {loading ? "Submitting…" : "Confirm booking"}
+                    {loading ? "Submitting…" : codeSending ? "Sending code…" : codeStep ? "Verify and continue" : "Confirm booking"}
                   </button>
                 </div>
               </div>
