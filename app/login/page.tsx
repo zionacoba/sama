@@ -23,6 +23,9 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [showResend, setShowResend] = useState(false);
   const [resendState, setResendState] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [mode, setMode] = useState<"password" | "code">("password");
+  const [codeSent, setCodeSent] = useState(false);
+  const [code, setCode] = useState("");
 
   const rawRedirectTo = searchParams.get("redirectTo");
   const redirectTo = getSafeRedirect(rawRedirectTo);
@@ -72,6 +75,52 @@ function LoginForm() {
     setResendState(resendError ? "error" : "sent");
   }
 
+  // Sign in with an emailed code. Never creates an account; the message stays the
+  // same whether or not the email has one, like the password error above.
+  async function handleSendCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    const { error: otpError } = await supabase.auth.signInWithOtp({
+      email: email.trim(),
+      options: { shouldCreateUser: false },
+    });
+    setLoading(false);
+    if (otpError && otpError.status === 429) {
+      setError("Too many codes requested. Please wait a minute and try again.");
+      return;
+    }
+    setCode("");
+    setCodeSent(true);
+  }
+
+  async function handleVerifyCode(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const token = code.replace(/\D/g, "");
+    if (token.length < 6) {
+      setError("Enter the code from your email.");
+      return;
+    }
+    setError(null);
+    setLoading(true);
+    const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token, type: "email" });
+    setLoading(false);
+    if (verifyError) {
+      setError("That code didn't work. Check it, or send a new one.");
+      return;
+    }
+    router.push(redirectTo);
+    router.refresh();
+  }
+
+  function switchMode(next: "password" | "code") {
+    setMode(next);
+    setError(null);
+    setShowResend(false);
+    setCodeSent(false);
+    setCode("");
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-stone-50 font-sans text-stone-900">
       <header className="border-b border-stone-200/80 bg-white/90 backdrop-blur-md">
@@ -95,6 +144,80 @@ function LoginForm() {
               Sign in to book trips and manage your adventures.
             </p>
 
+            {mode === "code" ? (
+              <form onSubmit={codeSent ? handleVerifyCode : handleSendCode} className="mt-8 space-y-5">
+                {error && (
+                  <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+                    {error}
+                  </p>
+                )}
+                {codeSent ? (
+                  <>
+                    <p className="text-sm text-stone-600">
+                      If <span className="font-semibold text-stone-900">{email.trim()}</span> has a Sama account, we sent it a sign-in code. It works for 1 hour.
+                    </p>
+                    <div>
+                      <label htmlFor="login-code" className="block text-sm font-medium text-stone-700">
+                        Code
+                      </label>
+                      <input
+                        id="login-code"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        maxLength={10}
+                        required
+                        value={code}
+                        onChange={(e) => { setCode(e.target.value.replace(/\D/g, "")); setError(null); }}
+                        className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 shadow-sm outline-none ring-trailhead/30 placeholder:text-stone-400 focus:border-trailhead focus:ring-2 text-center text-lg tracking-widest"
+                      />
+                    </div>
+                    <button type="submit" disabled={loading} className="w-full rounded-xl bg-trailhead px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-trailhead-dark disabled:cursor-not-allowed disabled:opacity-60">
+                      {loading ? "Signing in…" : "Sign in"}
+                    </button>
+                    <p className="text-center text-sm text-stone-500">
+                      <button
+                        type="button"
+                        onClick={() => { setCodeSent(false); setCode(""); setError(null); }}
+                        className="underline-offset-4 hover:text-trailhead hover:underline"
+                      >
+                        Send a new code or change email
+                      </button>
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label htmlFor="login-code-email" className="block text-sm font-medium text-stone-700">
+                        Email
+                      </label>
+                      <input
+                        id="login-code-email"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        className="mt-1.5 w-full rounded-xl border border-stone-200 bg-white px-4 py-3 text-sm text-stone-900 shadow-sm outline-none ring-trailhead/30 placeholder:text-stone-400 focus:border-trailhead focus:ring-2"
+                        placeholder="you@example.com"
+                      />
+                    </div>
+                    <button type="submit" disabled={loading} className="w-full rounded-xl bg-trailhead px-5 py-3 text-sm font-semibold text-white shadow-md transition hover:bg-trailhead-dark disabled:cursor-not-allowed disabled:opacity-60">
+                      {loading ? "Sending…" : "Send code"}
+                    </button>
+                  </>
+                )}
+                <p className="text-center text-sm text-stone-500">
+                  <button
+                    type="button"
+                    onClick={() => switchMode("password")}
+                    className="underline-offset-4 hover:text-trailhead hover:underline"
+                  >
+                    Use password instead
+                  </button>
+                </p>
+              </form>
+            ) : (
             <form onSubmit={handleSubmit} className="mt-8 space-y-5">
               {authError && (
                 <p
@@ -206,8 +329,17 @@ function LoginForm() {
                 <Link href="/forgot-password" className="underline-offset-4 hover:text-trailhead hover:underline">
                   Forgot password?
                 </Link>
+                {" · "}
+                <button
+                  type="button"
+                  onClick={() => switchMode("code")}
+                  className="underline-offset-4 hover:text-trailhead hover:underline"
+                >
+                  Email me a sign-in code instead
+                </button>
               </p>
             </form>
+            )}
 
             <p className="mt-6 text-center text-sm text-stone-600">
               Don&apos;t have an account?{" "}
