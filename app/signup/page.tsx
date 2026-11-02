@@ -71,6 +71,13 @@ function SignupForm() {
       return;
     }
 
+    // With "Confirm email" on, Supabase answers an existing email with a user that has
+    // no identities and sends nothing, instead of returning an error.
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      setAlreadyRegistered(true);
+      return;
+    }
+
     if (data.session) {
       await supabase.from("profiles").upsert({
         id: data.session.user.id,
@@ -131,12 +138,12 @@ function SignupForm() {
                 <form onSubmit={handleSubmit} className="mt-8 space-y-5">
                   {alreadyRegistered && (
                     <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-                      This email is already in use.{" "}
+                      This email already has a Sama account. No password yet? Log in with an emailed code.{" "}
                       <Link
                         href={`/login${redirectTo !== "/" ? `?redirectTo=${encodeURIComponent(redirectTo)}` : ""}`}
                         className="font-semibold underline underline-offset-2"
                       >
-                        Log in instead →
+                        Log in →
                       </Link>
                     </p>
                   )}
