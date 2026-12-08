@@ -72,6 +72,17 @@ const nextConfig: NextConfig = {
         headers: securityHeaders,
       },
       {
+        // Always revalidate the service worker script so a new version is
+        // picked up on the next visit instead of waiting on an HTTP cache.
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
+      {
         source: "/trips",
         headers: [
           {

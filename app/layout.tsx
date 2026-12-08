@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
 import "./globals.css";
 import { CookieConsent } from "./components/cookie-consent";
+import { InstallCapture } from "./components/install/install-capture";
 import { Analytics } from '@vercel/analytics/next';
 
 const dmSans = DM_Sans({
@@ -64,6 +65,7 @@ export default function RootLayout({
             {children}
           </div>
           <CookieConsent />
+          <InstallCapture />
           <Analytics />
         </body>
     </html>
