@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { Navbar } from "@/app/components/navbar";
+import { SignedInInstallBanner } from "@/app/components/install/signed-in-install-banner";
 import { Footer } from "@/app/components/footer";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
@@ -362,6 +363,8 @@ export default async function TripsPage({ searchParams }: PageProps) {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 py-6 sm:py-8">
+          <SignedInInstallBanner className="mb-6 sm:max-w-md" />
+
           {trips.length === 0 ? (
             <div className="py-24 text-center">
               <p className="text-4xl" aria-hidden>🏔️</p>

@@ -14,6 +14,7 @@ import { ResumePaymentButton } from "./resume-payment-button";
 import { formatPeso, formatBookingRef } from "@/lib/format";
 import { removeWaitlistEntry } from "@/app/actions/waitlist";
 import { Footer } from "@/app/components/footer";
+import { InstallBanner } from "@/app/components/install/install-banner";
 
 type PageProps = {
   searchParams: Promise<{ tab?: string }>;
@@ -391,6 +392,8 @@ const bookings = (bookingsData ?? []) as unknown as Booking[];
 
         {activeTab === "bookings" && (
           <>
+            <InstallBanner className="mt-6" />
+
             {bookings.length === 0 && (
               <div className="mt-16 flex flex-col items-center gap-4 text-center">
                 <p className="text-stone-500">You haven&apos;t booked any trips yet.</p>

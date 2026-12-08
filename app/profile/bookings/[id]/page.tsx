@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import * as Sentry from "@sentry/nextjs";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
+import { InstallBanner } from "@/app/components/install/install-banner";
 import { CANCELLATION_POLICIES, resolveCancellationPolicy } from "@/lib/cancellation-policies";
 import { safeExternalUrl } from "@/lib/safe-url";
 import { CancelBookingButton } from "@/app/profile/cancel-booking-button";
@@ -290,6 +291,8 @@ export default async function BookingDetailPage({ params }: PageProps) {
         </div>
 
         <p className="mt-1 font-mono text-sm text-stone-600">#{bookingRef}</p>
+
+        <InstallBanner className="mt-6" />
 
         {booking.status === "transferred" && (
           <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4">

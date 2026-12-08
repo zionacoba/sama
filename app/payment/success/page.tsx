@@ -9,6 +9,7 @@ import { amountJoinerPaid } from "@/lib/booking-finance";
 import { safeExternalUrl } from "@/lib/safe-url";
 import { confirmPaidBooking, confirmPaidBalance, fetchPaymongoCheckoutPayment } from "@/lib/confirm-paid-booking";
 import { EmergencyContactPrompt } from "./emergency-contact-prompt";
+import { InstallBanner } from "@/app/components/install/install-banner";
 import { formatPeso, formatBookingRef } from "@/lib/format";
 
 export const metadata: Metadata = {
@@ -327,6 +328,8 @@ export default async function PaymentSuccessPage({ searchParams }: PageProps) {
           )}
 
           {user && !hasEmergencyContact && <EmergencyContactPrompt />}
+
+          <InstallBanner className="mt-6" />
 
           <div className="mt-8 flex flex-col items-center gap-3">
             {booking ? (

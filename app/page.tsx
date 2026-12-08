@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Navbar } from "@/app/components/navbar";
+import { SignedInInstallBanner } from "@/app/components/install/signed-in-install-banner";
 import { Footer } from "@/app/components/footer";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { formatPeso } from "@/lib/format";
@@ -175,6 +176,8 @@ export default async function Home() {
         </section>
 
         <section className="mx-auto max-w-6xl px-4 py-12 sm:py-16">
+          <SignedInInstallBanner className="mb-8 sm:max-w-md" />
+
           <div className="mb-8 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-stone-900 sm:text-3xl">
