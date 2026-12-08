@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     id: "/",
     name: "Sama",
     short_name: "Sama",
-    description: "Philippine outdoor adventure marketplace",
+    description: "Find and book outdoor trips in the Philippines, and keep all your bookings in one place.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",
