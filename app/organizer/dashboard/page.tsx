@@ -12,6 +12,7 @@ import { TripRow, TripRunRow, type OrganizerTrip, type TripCounts } from "./trip
 import { RespondToReviewForm } from "@/app/organizers/[id]/respond-to-review-form";
 import { ExportEarningsCsvButton } from "./export-earnings-csv-button";
 import { formatPeso } from "@/lib/format";
+import { commissionRateToPercent } from "@/lib/commission";
 
 export const maxDuration = 60;
 
@@ -663,7 +664,7 @@ export default async function OrganizerDashboardPage({ searchParams }: PageProps
                               <dd className="mt-0.5 text-stone-700">
                                 {formatPeso(b.commissionAmount)}
                                 {b.commissionRate != null && (
-                                  <span className="ml-1 text-xs text-stone-500">({Math.round(b.commissionRate * 100)}%)</span>
+                                  <span className="ml-1 text-xs text-stone-500">({commissionRateToPercent(b.commissionRate)}%)</span>
                                 )}
                               </dd>
                             </div>
@@ -697,7 +698,7 @@ export default async function OrganizerDashboardPage({ searchParams }: PageProps
                             <td className="px-5 py-3 text-right text-stone-600">
                               <span>{formatPeso(b.commissionAmount)}</span>
                               {b.commissionRate != null && (
-                                <span className="block text-xs text-stone-500">{Math.round(b.commissionRate * 100)}%</span>
+                                <span className="block text-xs text-stone-500">{commissionRateToPercent(b.commissionRate)}%</span>
                               )}
                             </td>
                             <td className="px-5 py-3 text-right font-semibold text-trailhead">

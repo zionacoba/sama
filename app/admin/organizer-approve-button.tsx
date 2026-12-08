@@ -5,6 +5,7 @@ import { approveOrganizer } from "@/app/actions/admin";
 import {
   COMMISSION_RATE_MIN_PERCENT,
   COMMISSION_RATE_MAX_PERCENT,
+  COMMISSION_RATE_STEP_PERCENT,
   parseCommissionRatePercent,
 } from "@/lib/commission";
 
@@ -71,7 +72,7 @@ export function OrganizerApproveButton({ id, name }: { id: string; name: string 
         required
         min={COMMISSION_RATE_MIN_PERCENT}
         max={COMMISSION_RATE_MAX_PERCENT}
-        step={1}
+        step={COMMISSION_RATE_STEP_PERCENT}
         placeholder="%"
         aria-label="Commission rate percent"
         className="w-14 rounded border border-stone-200 px-1.5 py-1 text-xs text-stone-900 focus:border-trailhead focus:outline-none"

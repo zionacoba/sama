@@ -2,10 +2,34 @@ import { describe, expect, it } from "vitest";
 import {
   COMMISSION_RATE_MAX_PERCENT,
   COMMISSION_RATE_MIN_PERCENT,
+  COMMISSION_RATE_STEP_PERCENT,
   DEFAULT_COMMISSION_RATE,
+  commissionRateToPercent,
   parseCommissionRatePercent,
   resolveBookingCommissionRate,
 } from "@/lib/commission";
+
+describe("commissionRateToPercent", () => {
+  it("keeps half percents instead of rounding to whole numbers", () => {
+    expect(commissionRateToPercent(0.025)).toBe(2.5);
+    expect(commissionRateToPercent(0.075)).toBe(7.5);
+  });
+
+  it("removes float noise", () => {
+    expect(commissionRateToPercent(0.07)).toBe(7); // 0.07 * 100 = 7.000000000000001
+    expect(commissionRateToPercent(0.05)).toBe(5);
+  });
+
+  it("round-trips with the save path", () => {
+    expect(Number((2.5 / 100).toFixed(4))).toBe(0.025);
+    expect(parseCommissionRatePercent(commissionRateToPercent(0.025))).toBe(2.5);
+  });
+
+  it("uses a half-percent step that lands on 2.5 from the minimum", () => {
+    expect(COMMISSION_RATE_STEP_PERCENT).toBe(0.5);
+    expect((2.5 - COMMISSION_RATE_MIN_PERCENT) % COMMISSION_RATE_STEP_PERCENT).toBe(0);
+  });
+});
 
 describe("commission constants", () => {
   it("pins the application-layer bounds and default", () => {

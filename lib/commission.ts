@@ -7,6 +7,18 @@ export const COMMISSION_RATE_MAX_PERCENT = 10;
 // Stored as a decimal rate (0.05 = 5%), matching organizers.commission_rate.
 export const DEFAULT_COMMISSION_RATE = 0.05;
 
+// Admin rate inputs move in half-percent steps (2.5%, 7.5%).
+export const COMMISSION_RATE_STEP_PERCENT = 0.5;
+
+/**
+ * Convert a stored decimal rate to a percent for display and form inputs,
+ * kept to 2 decimal places and never rounded to a whole number
+ * (0.025 -> 2.5, 0.07 -> 7 without float noise).
+ */
+export function commissionRateToPercent(rate: number): number {
+  return Math.round(rate * 10000) / 100;
+}
+
 /**
  * Parse a commission rate expressed in whole-percent units (e.g. 4 means 4%).
  *

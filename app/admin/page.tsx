@@ -24,7 +24,7 @@ import { EditRemittanceReferenceButton } from "./edit-remittance-reference-butto
 import { ExportPayoutCsvButton } from "./export-payout-csv-button";
 import { createSupabaseAdminClient } from "@/lib/supabase-admin";
 import { safeExternalUrl } from "@/lib/safe-url";
-import { COMMISSION_RATE_MIN_PERCENT, COMMISSION_RATE_MAX_PERCENT, DEFAULT_COMMISSION_RATE } from "@/lib/commission";
+import { COMMISSION_RATE_MIN_PERCENT, COMMISSION_RATE_MAX_PERCENT, COMMISSION_RATE_STEP_PERCENT, DEFAULT_COMMISSION_RATE, commissionRateToPercent } from "@/lib/commission";
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL!;
 const PAGE_SIZE = 20;
@@ -909,10 +909,10 @@ export default async function AdminPage({ searchParams }: PageProps) {
                             <input
                               type="number"
                               name="ratePercent"
-                              defaultValue={Math.round((app.commission_rate ?? DEFAULT_COMMISSION_RATE) * 100)}
+                              defaultValue={commissionRateToPercent(app.commission_rate ?? DEFAULT_COMMISSION_RATE)}
                               min={COMMISSION_RATE_MIN_PERCENT}
                               max={COMMISSION_RATE_MAX_PERCENT}
-                              step={1}
+                              step={COMMISSION_RATE_STEP_PERCENT}
                               className="w-14 rounded border border-stone-200 px-1.5 py-1 text-xs text-stone-900 focus:border-trailhead focus:outline-none"
                             />
                             <span className="text-xs text-stone-500">%</span>
