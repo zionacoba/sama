@@ -1,8 +1,9 @@
 // Pure helpers for the install-the-app banner. No window/navigator access here,
 // so they can be unit tested with plain user agent strings.
 //
-// Android/Chrome is NOT detected from the user agent: there the banner appears
-// only when the browser actually fires beforeinstallprompt.
+// Android: the Install button needs BOTH a stored beforeinstallprompt event and
+// an Android user agent. Desktop Chrome and Edge also fire beforeinstallprompt,
+// but the banner is meant for phones only, so they show nothing.
 
 export type InstallPlatform =
   // Facebook, Messenger or Instagram in-app browser: cannot install, and their
@@ -39,6 +40,15 @@ export function detectInstallPlatform(userAgent: string, maxTouchPoints: number)
   }
 
   return "other";
+}
+
+const ANDROID_PATTERN = /Android/i;
+
+// True when the Android "Install" banner may show: the browser has fired
+// beforeinstallprompt AND the user agent is Android. Call this only after
+// ruling out in-app browsers with detectInstallPlatform.
+export function canShowAndroidInstall(userAgent: string, hasDeferredPrompt: boolean): boolean {
+  return hasDeferredPrompt && ANDROID_PATTERN.test(userAgent);
 }
 
 // localStorage key holding the time (ms since epoch) the banner was dismissed.

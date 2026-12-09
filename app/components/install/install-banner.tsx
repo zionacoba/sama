@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useSyncExternalStore } from "react";
 import {
+  canShowAndroidInstall,
   detectInstallPlatform,
   INSTALL_DISMISS_KEY,
   isDismissalActive,
@@ -17,9 +18,10 @@ import {
 } from "./install-store";
 
 // Small dismissible "install the app" card.
-//   Android/Chrome: shown only once beforeinstallprompt has fired (captured by
-//     InstallCapture in the root layout); the Install button opens the native
-//     dialog.
+//   Android: shown only once beforeinstallprompt has fired (captured by
+//     InstallCapture in the root layout) AND the user agent is Android; the
+//     Install button opens the native dialog. Desktop Chrome/Edge also fire
+//     beforeinstallprompt but get nothing.
 //   iPhone/iPad Safari: no install API, so it shows the Add to Home Screen
 //     instruction instead.
 //   Facebook/Messenger/Instagram in-app browsers, already-installed app, or a
@@ -30,6 +32,7 @@ import {
 
 type BannerEnv = {
   platform: InstallPlatform;
+  userAgent: string;
   standalone: boolean;
   dismissed: boolean;
 };
@@ -57,6 +60,7 @@ function readEnv(): BannerEnv {
 
   cachedEnv = {
     platform: detectInstallPlatform(navigator.userAgent, navigator.maxTouchPoints ?? 0),
+    userAgent: navigator.userAgent,
     standalone,
     dismissed,
   };
@@ -98,7 +102,7 @@ export function InstallBanner({ className = "" }: { className?: string }) {
   if (env.platform === "in-app") return null;
 
   const isIOSSafari = env.platform === "ios-safari";
-  if (!isIOSSafari && !deferredPrompt) return null;
+  if (!isIOSSafari && !canShowAndroidInstall(env.userAgent, deferredPrompt !== null)) return null;
 
   async function handleInstall() {
     if (!deferredPrompt) return;
